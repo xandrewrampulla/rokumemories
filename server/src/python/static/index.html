@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Photo Upload</title>
+    <title>Photo Library</title>
 
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 600px;
+            max-width: 1000px;
             margin: 40px auto;
             padding: 20px;
         }
@@ -38,6 +38,56 @@
             margin-top: 15px;
             display: none;
         }
+
+        .library-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 40px;
+        }
+
+        #photoViewport {
+            height: 480px;
+            overflow: auto;
+            position: relative;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+            overscroll-behavior: contain;
+        }
+
+        #photoSpacer { position: relative; }
+
+        .photo-card {
+            position: absolute;
+            box-sizing: border-box;
+            height: 220px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #fff;
+        }
+
+        .thumbnail {
+            height: 140px;
+            background: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .thumbnail img { width: 100%; height: 100%; object-fit: contain; }
+        .photo-name {
+            font-size: 13px;
+            line-height: 18px;
+            height: 36px;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            margin: 4px 0;
+        }
+        .photo-card button { padding: 3px 12px; font-size: 14px; }
+        button:disabled { cursor: wait; opacity: 0.6; }
+        #libraryStatus { min-height: 1.4em; }
     </style>
 </head>
 <body>
@@ -62,6 +112,18 @@
 
 <div id="status"></div>
 
+<section aria-labelledby="libraryTitle">
+    <div class="library-heading">
+        <h2 id="libraryTitle">Photos <small id="photoCount"></small></h2>
+        <button id="refreshPhotos" type="button">Refresh</button>
+    </div>
+    <p>Scroll to browse. Deleting a photo removes its original file from the server.</p>
+    <p id="libraryStatus" role="status" aria-live="polite"></p>
+    <div id="photoViewport" tabindex="0" aria-label="Photo library">
+        <div id="photoSpacer" role="list" aria-label="Photos"></div>
+    </div>
+</section>
+
 <script>
 
 async function upload() {
@@ -70,7 +132,7 @@ async function upload() {
     const status = document.getElementById("status");
 
     if (input.files.length === 0) {
-        status.innerHTML = "Please choose a file.";
+        status.textContent = "Please choose a file.";
         return;
     }
 
@@ -79,7 +141,7 @@ async function upload() {
     const form = new FormData();
     form.append("file", file);
 
-    status.innerHTML = "Uploading...";
+    status.textContent = "Uploading...";
 
     try {
 
@@ -94,19 +156,21 @@ async function upload() {
 
         const json = await response.json();
 
-        status.innerHTML =
+        status.textContent =
             "Upload successful!\n\n" +
             "Images in library: " + json.count;
 
         input.value = "";
+        if (window.photoManager) await window.photoManager.refresh();
 
     } catch (err) {
-        status.innerHTML = "Upload failed:\n\n" + err;
+        status.textContent = "Upload failed:\n\n" + err;
     }
 
 }
 
 </script>
+<script src="/static/photo-manager.js" defer></script>
 
 </body>
 </html>
